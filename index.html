@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080b13">
+  <title>雑貨市｜ストーリー（福祉事業）</title>
+  <style>
+    :root {
+      --text: #fff;
+      --gold: #f4d58a;
+      --panel: rgba(9, 13, 24, .76);
+      --panel-border: rgba(255, 255, 255, .2);
+    }
+
+    * { box-sizing: border-box; }
+    html { min-height: 100%; }
+
+    body {
+      min-height: 100vh;
+      min-height: 100svh;
+      margin: 0;
+      color: var(--text);
+      background: #080b13;
+      font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      text-align: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      overflow-x: hidden;
+    }
+
+    /* ページ全体を黒からゆっくり明るく見せるフェードイン */
+    #introFade {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: #05070c;
+      pointer-events: none;
+      animation: revealSite 4.2s cubic-bezier(.22, .61, .36, 1) forwards;
+    }
+
+    @keyframes revealSite {
+      from { opacity: 1; }
+      to { opacity: 0; }
+    }
+
+    /* background.jpg をHTMLと同じフォルダに置いてください */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background-image: url("./background.jpg");
+      background-size: cover;
+      background-position: center center;
+      background-repeat: no-repeat;
+      transform: scale(1.02);
+    }
+
+    /* 背景画像の上に暗いフィルターを重ねて文字を読みやすくする */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+        linear-gradient(180deg, rgba(3, 7, 17, .48) 0%, rgba(3, 7, 17, .62) 48%, rgba(3, 7, 17, .82) 100%),
+        radial-gradient(circle at 50% 30%, rgba(31, 49, 79, .08), transparent 60%);
+      pointer-events: none;
+    }
+
+    #stage {
+      width: min(100%, 820px);
+      min-height: 100vh;
+      min-height: 100svh;
+      margin: 0 auto;
+      padding: max(28px, env(safe-area-inset-top)) 20px max(32px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 14px;
+    }
+
+    #tapGuide {
+      align-self: center;
+      margin: 0 0 2px;
+      padding: 8px 16px;
+      color: rgba(255, 255, 255, .92);
+      font-size: .83rem;
+      letter-spacing: .12em;
+      line-height: 1.5;
+      border: 1px solid rgba(255, 255, 255, .34);
+      border-radius: 999px;
+      background: rgba(7, 12, 23, .42);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      text-shadow: 0 1px 8px rgba(0, 0, 0, .45);
+      animation: guidePulse 2.4s ease-in-out infinite;
+    }
+
+    #chat {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 14px;
+      width: 100%;
+    }
+
+    /* 画像と吹き出しを横並びにする行 */
+    .chat-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      width: 100%;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity .42s ease, transform .42s ease;
+    }
+
+    .chat-row.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .chat-row--a { justify-content: flex-start; }
+    .chat-row--b { justify-content: flex-end; }
+
+    /* 話者画像 */
+    .avatar {
+      position: relative;
+      flex: 0 0 64px;
+      width: 64px;
+      height: 78px;
+      margin-bottom: 4px;
+      overflow: hidden;
+      border: 2px solid rgba(255, 255, 255, .88);
+      border-radius: 10px;
+      background: #fff;
+      box-shadow: 0 5px 18px rgba(0, 0, 0, .35);
+    }
+
+    .avatar img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #fff;
+    }
+
+    /* 画像ファイルが未設定・見つからない場合はA/Bを表示 */
+    .avatar-fallback {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-family: Georgia, serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+    }
+
+    .avatar.is-fallback .avatar-fallback { display: flex; }
+    .avatar.is-fallback img { display: none; }
+
+    /* 会話ボックス */
+    .speech {
+      flex: 0 1 620px;
+      width: auto;
+      max-width: calc(100% - 80px);
+      margin: 0;
+      padding: 18px 21px 20px;
+      color: var(--text);
+      text-align: left;
+      line-height: 1.9;
+      font-size: clamp(.96rem, 2.5vw, 1.06rem);
+      letter-spacing: .025em;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      box-shadow: 0 10px 32px rgba(0, 0, 0, .2);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      overflow-wrap: anywhere;
+      white-space: pre-line; /* 文字列内の改行を画面にも反映 */
+    }
+
+    .speaker {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--gold);
+      font-size: .77rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+    }
+
+    /* 話者のいないト書き・ナレーション */
+    .narration-row {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity .48s ease, transform .48s ease;
+    }
+
+    .narration-row.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .narration {
+      width: min(88%, 650px);
+      margin: 4px auto;
+      padding: 17px 22px;
+      color: rgba(255, 246, 225, .96);
+      text-align: center;
+      line-height: 1.95;
+      font-size: clamp(.9rem, 2.3vw, 1rem);
+      letter-spacing: .07em;
+      background: rgba(24, 25, 33, .58);
+      border: 1px solid rgba(244, 213, 138, .34);
+      border-radius: 12px;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, .16);
+      backdrop-filter: blur(9px);
+      -webkit-backdrop-filter: blur(9px);
+      white-space: pre-line; /* ト書き内の改行 */
+    }
+
+    .narration-label {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--gold);
+      font-size: .68rem;
+      font-weight: 700;
+      letter-spacing: .2em;
+    }
+
+    .keyword {
+      width: min(100%, 740px);
+      max-width: 100%;
+      margin: 14px auto 0;
+      padding: 22px clamp(16px, 3vw, 30px);
+      color: #fff4d4;
+      text-align: left;
+      line-height: 1.85;
+      font-size: clamp(.95rem, 2.4vw, 1.12rem);
+      font-weight: 600;
+      letter-spacing: .025em;
+      border: 1px solid rgba(244, 213, 138, .65);
+      border-radius: 14px;
+      background: rgba(19, 18, 24, .84);
+      box-shadow: 0 0 36px rgba(244, 213, 138, .12);
+      white-space: pre-line; /* 選択肢ごとの改行を反映 */
+      overflow-wrap: anywhere;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity .55s ease, transform .55s ease;
+    }
+
+    .keyword.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @keyframes guidePulse {
+      0%, 100% { opacity: .76; }
+      50% { opacity: 1; }
+    }
+
+    @media (max-width: 520px) {
+      #stage {
+        padding-left: 12px;
+        padding-right: 12px;
+        gap: 12px;
+      }
+
+      #chat { gap: 12px; }
+      .chat-row { gap: 8px; }
+      .avatar {
+        flex-basis: 50px;
+        width: 50px;
+        height: 61px;
+        margin-bottom: 3px;
+      }
+      .speech {
+        flex-basis: auto;
+        max-width: calc(100% - 58px);
+        padding: 13px 14px 15px;
+        font-size: .92rem;
+        line-height: 1.8;
+      }
+      .keyword {
+        padding: 18px 16px;
+        font-size: .9rem;
+        line-height: 1.8;
+      }
+      #tapGuide { font-size: .78rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+      }
+    }
+      /* 言語切り替え・ふりがなボタン */
+    .controls {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      right: 12px;
+      z-index: 200;
+      display: flex;
+      gap: 8px;
+    }
+
+    .controls button {
+      padding: 8px 14px;
+      color: #fff;
+      font-family: inherit;
+      font-size: .82rem;
+      font-weight: 600;
+      letter-spacing: .06em;
+      border: 1px solid rgba(244, 213, 138, .65);
+      border-radius: 999px;
+      background: rgba(7, 12, 23, .72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+    }
+
+    .controls button.is-on {
+      background: rgba(244, 213, 138, .92);
+      color: #1a1405;
+    }
+
+    .controls button:disabled {
+      opacity: .35;
+      cursor: default;
+    }
+
+    /* ふりがな（ルビ）の見た目 */
+    ruby rt {
+      font-size: .5em;
+      font-weight: 400;
+      letter-spacing: .02em;
+      color: var(--gold);
+    }
+
+    .keyword ruby rt, .narration ruby rt {
+      color: rgba(244, 213, 138, .85);
+    }
+  </style>
+</head>
+<body>
+  <div id="introFade" aria-hidden="true"></div>
+
+  <div class="controls">
+    <button type="button" id="langBtn" aria-label="Switch language / 言語を切り替える">English</button>
+    <button type="button" id="furiganaBtn" aria-pressed="false">ふりがな OFF</button>
+  </div>
+
+
+  <main id="stage" aria-label="福祉事業、工賃のストーリー。画面をタップすると会話が進みます。">
+    <p id="tapGuide">画面をタップで進みます</p>
+    <section id="chat" aria-live="polite" aria-relevant="additions" aria-label="会話"></section>
+  </main>
+
+  <script>
+    /* 話者ごとの名前・画像ファイル・画像がない場合の表示 */
+    const speakers = {
+      A: { nameJa: "Aさん", nameEn: "A", image: "./speaker-a.webp", initial: "A" },
+      B: { nameJa: "Bさん", nameEn: "B", image: "./speaker-b.webp", initial: "B" }
+    };
+
+    /* 言語・ふりがなの状態 */
+    let lang = "ja";       /* "ja" または "en" */
+    let furigana = false;  /* ふりがな表示のオン/オフ（日本語表示時のみ有効） */
+
+    const guideText = {
+      ja: "画面をタップで進みます",
+      ruby: "<ruby>画面<rt>がめん</rt></ruby>をタップで<ruby>進<rt>すす</rt></ruby>みます",
+      en: "Tap the screen to continue"
+    };
+
+    const script = [
+      { speaker: "A",
+        ja: `「わあ、この雑貨市、いろんなお店があって楽しいね！
+あっちのブースにある手作りクッキーもすごくおいしそう！」`,
+        ruby: `「わあ、この<ruby>雑貨市<rt>ざっかし</rt></ruby>、いろんなお<ruby>店<rt>みせ</rt></ruby>があって<ruby>楽<rt>たの</rt></ruby>しいね！
+あっちのブースにある<ruby>手作<rt>てづく</rt></ruby>りクッキーもすごくおいしそう！」`,
+        en: `"Wow, this market has so many different shops — it's so much fun!
+The handmade cookies at that booth over there look delicious, too!"` },
+      { speaker: "B",
+        ja: "「本当だ！パッケージもかわいいし、こだわりが詰まっていそうだね。」",
+        ruby: "「<ruby>本当<rt>ほんとう</rt></ruby>だ！パッケージもかわいいし、こだわりが<ruby>詰<rt>つ</rt></ruby>まっていそうだね。」",
+        en: "\"You're right! The packaging is cute, too, and it looks like a lot of care went into them.\"" },
+      { speaker: "A",
+        ja: "「このブースは地域の福祉事業所が出店しているんだ！」",
+        ruby: "「このブースは<ruby>地域<rt>ちいき</rt></ruby>の<ruby>福祉事業所<rt>ふくしじぎょうしょ</rt></ruby>が<ruby>出店<rt>しゅってん</rt></ruby>しているんだ！」",
+        en: "\"This booth is run by a local welfare workshop!\"" },
+      { speaker: "B",
+        ja: "「ほんとだ！この商品の売上は作っている障害のある人たちの「工賃」につながるみたいだね。」",
+        ruby: "「ほんとだ！この<ruby>商品<rt>しょうひん</rt></ruby>の<ruby>売上<rt>うりあげ</rt></ruby>は<ruby>作<rt>つく</rt></ruby>っている<ruby>障害<rt>しょうがい</rt></ruby>のある<ruby>人<rt>ひと</rt></ruby>たちの「<ruby>工賃<rt>こうちん</rt></ruby>」につながるみたいだね。」",
+        en: "\"You're right! It looks like the sales of these products become the 'kōchin' — the work wages — of the people with disabilities who make them.\"" },
+      { speaker: "A",
+        ja: "「工賃ってなんのこと？」",
+        ruby: "「<ruby>工賃<rt>こうちん</rt></ruby>ってなんのこと？」",
+        en: "\"What does 'kōchin' mean?\"" },
+      { speaker: "B",
+        ja: "「工賃は、障害のある人などが、サポートを受けながら仕事をして受け取るお金のことだよ。」",
+        ruby: "「<ruby>工賃<rt>こうちん</rt></ruby>は、<ruby>障害<rt>しょうがい</rt></ruby>のある<ruby>人<rt>ひと</rt></ruby>などが、サポートを<ruby>受<rt>う</rt></ruby>けながら<ruby>仕事<rt>しごと</rt></ruby>をして<ruby>受<rt>う</rt></ruby>け<ruby>取<rt>と</rt></ruby>るお<ruby>金<rt>かね</rt></ruby>のことだよ。」",
+        en: "\"Kōchin is the money that people with disabilities and others receive for working, with support, at places like welfare workshops.\"" },
+      { speaker: "A",
+        ja: "「へえ。じゃあ、私たちがここでクッキーを買うと、作った人たちの応援になるのかな？どれも素敵だし、クッキーやお菓子はおいしそう！」",
+        ruby: "「へえ。じゃあ、<ruby>私<rt>わたし</rt></ruby>たちがここでクッキーを<ruby>買<rt>か</rt></ruby>うと、<ruby>作<rt>つく</rt></ruby>った<ruby>人<rt>ひと</rt></ruby>たちの<ruby>応援<rt>おうえん</rt></ruby>になるのかな？どれも<ruby>素敵<rt>すてき</rt></ruby>だし、クッキーやお<ruby>菓子<rt>かし</rt></ruby>はおいしそう！」",
+        en: "\"Oh, I see. So if we buy cookies here, that supports the people who made them? Everything looks lovely, and the cookies and sweets look delicious!\"" },
+      { speaker: "B",
+        ja: "「そうだね。どれにするか悩んじゃうな！そういえば、 作り手の人と直接お話しできるのも、こういうイベントならではの魅力だよね。気になることがあったら話しかけてみない？」",
+        ruby: "「そうだね。どれにするか<ruby>悩<rt>なや</rt></ruby>んじゃうな！そういえば、 <ruby>作<rt>つく</rt></ruby>り<ruby>手<rt>て</rt></ruby>の<ruby>人<rt>ひと</rt></ruby>と<ruby>直接<rt>ちょくせつ</rt></ruby>お<ruby>話<rt>はなし</rt></ruby>しできるのも、こういうイベントならではの<ruby>魅力<rt>みりょく</rt></ruby>だよね。<ruby>気<rt>き</rt></ruby>になることがあったら<ruby>話<rt>はな</rt></ruby>しかけてみない？」",
+        en: "\"Right? I can't decide which one to get! By the way, being able to talk directly with the makers is one of the special charms of events like this. If there's anything you're curious about, why not go and talk to them?\"" },
+      { speaker: "A",
+        ja: "「ちょっと緊張するけど…せっかくだし話しかけてみようかな！よし、おいしそうなクッキーを食べるぞー！」",
+        ruby: "「ちょっと<ruby>緊張<rt>きんちょう</rt></ruby>するけど…せっかくだし<ruby>話<rt>はな</rt></ruby>しかけてみようかな！よし、おいしそうなクッキーを<ruby>食<rt>た</rt></ruby>べるぞー！」",
+        en: "\"I'm a little nervous, but... since we're here, maybe I'll give it a try! All right — time to eat some delicious cookies!\"" }
+    ];
+
+    const quizText = {
+      ja: `Q.この話に出てきた「工賃」とは、どのようなお金のことでしょう？
+
+①　商品を作るために必要な材料を購入する費用のこと。
+②　福祉事業所などで、支援を受けながら作業をした人が受け取るお金のこと。
+③　商品を販売するために、お店が支払う費用のこと。
+④　雑貨市に出店するために、主催者へ支払う費用のこと。`,
+      ruby: `Q.この<ruby>話<rt>はなし</rt></ruby>に<ruby>出<rt>で</rt></ruby>てきた「<ruby>工賃<rt>こうちん</rt></ruby>」とは、どのようなお<ruby>金<rt>かね</rt></ruby>のことでしょう？
+
+①　<ruby>商品<rt>しょうひん</rt></ruby>を<ruby>作<rt>つく</rt></ruby>るために<ruby>必要<rt>ひつよう</rt></ruby>な<ruby>材料<rt>ざいりょう</rt></ruby>を<ruby>購入<rt>こうにゅう</rt></ruby>する<ruby>費用<rt>ひよう</rt></ruby>のこと。
+②　<ruby>福祉事業所<rt>ふくしじぎょうしょ</rt></ruby>などで、<ruby>支援<rt>しえん</rt></ruby>を<ruby>受<rt>う</rt></ruby>けながら<ruby>作業<rt>さぎょう</rt></ruby>をした<ruby>人<rt>ひと</rt></ruby>が<ruby>受<rt>う</rt></ruby>け<ruby>取<rt>と</rt></ruby>るお<ruby>金<rt>かね</rt></ruby>のこと。
+③　<ruby>商品<rt>しょうひん</rt></ruby>を<ruby>販売<rt>はんばい</rt></ruby>するために、お<ruby>店<rt>みせ</rt></ruby>が<ruby>支払<rt>しはら</rt></ruby>う<ruby>費用<rt>ひよう</rt></ruby>のこと。
+④　<ruby>雑貨市<rt>ざっかし</rt></ruby>に<ruby>出店<rt>しゅってん</rt></ruby>するために、<ruby>主催者<rt>しゅさいしゃ</rt></ruby>へ<ruby>支払<rt>しはら</rt></ruby>う<ruby>費用<rt>ひよう</rt></ruby>のこと。`,
+      en: `Q. In this story, what kind of money is "kōchin"?
+
+1. The cost of buying the ingredients needed to make the products.
+2. Money received by people who work with support at welfare workshops and similar places.
+3. The cost a shop pays in order to sell its products.
+4. The fee paid to the organizers in order to have a booth at the market.`
+    };
+
+    const chat = document.getElementById("chat");
+    const tapGuide = document.getElementById("tapGuide");
+    const langBtn = document.getElementById("langBtn");
+    const furiganaBtn = document.getElementById("furiganaBtn");
+    let index = 0;
+    let finished = false;
+
+    /* 表示済みの要素を覚えておき、切り替え時に描き直す */
+    const displayed = []; /* { data, messageEl, speakerEl, speakerKey } */
+
+    function applyText(el, data) {
+      if (lang === "en") {
+        el.textContent = data.en;
+      } else if (furigana) {
+        el.innerHTML = data.ruby;
+      } else {
+        el.textContent = data.ja;
+      }
+    }
+
+    function speakerName(key) {
+      return lang === "en" ? speakers[key].nameEn : speakers[key].nameJa;
+    }
+
+    function refreshAll() {
+      applyText(tapGuide, guideText);
+      displayed.forEach((item) => {
+        applyText(item.messageEl, item.data);
+        if (item.speakerEl && item.speakerKey) {
+          item.speakerEl.textContent = speakerName(item.speakerKey);
+        }
+      });
+      langBtn.textContent = lang === "ja" ? "English" : "日本語";
+      furiganaBtn.textContent = furigana ? "ふりがな ON" : "ふりがな OFF";
+      furiganaBtn.classList.toggle("is-on", furigana);
+      furiganaBtn.setAttribute("aria-pressed", String(furigana));
+      furiganaBtn.disabled = lang === "en";
+      document.documentElement.lang = lang === "en" ? "en" : "ja";
+    }
+
+    langBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      lang = lang === "ja" ? "en" : "ja";
+      refreshAll();
+    });
+
+    furiganaBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      furigana = !furigana;
+      refreshAll();
+    });
+
+    function createAvatar(speakerKey) {
+      const info = speakers[speakerKey];
+      const avatar = document.createElement("div");
+      avatar.className = "avatar";
+
+      const image = document.createElement("img");
+      image.src = info.image;
+      image.alt = `${info.nameJa}の画像`;
+      image.draggable = false;
+
+      image.addEventListener("error", () => {
+        avatar.classList.add("is-fallback");
+      }, { once: true });
+
+      const fallback = document.createElement("span");
+      fallback.className = "avatar-fallback";
+      fallback.textContent = info.initial;
+      fallback.setAttribute("aria-hidden", "true");
+
+      avatar.append(image, fallback);
+      return avatar;
+    }
+
+    function showNext() {
+      if (finished) return;
+
+      if (index < script.length) {
+        const line = script[index++];
+
+        /* ト書きは話者画像を出さず、中央のナレーション枠で表示 */
+        if (line.type === "narration") {
+          const row = document.createElement("div");
+          row.className = "narration-row";
+
+          const card = document.createElement("article");
+          card.className = "narration";
+
+          const label = document.createElement("span");
+          label.className = "narration-label";
+          label.textContent = "";
+
+          const message = document.createElement("span");
+          card.append(label, message);
+          row.appendChild(card);
+          chat.appendChild(row);
+          displayed.push({ data: line, messageEl: message });
+          applyText(message, line);
+          requestAnimationFrame(() => row.classList.add("show"));
+          row.scrollIntoView({ behavior: "smooth", block: "end" });
+          return;
+        }
+
+        const info = speakers[line.speaker];
+        if (!info) {
+          console.warn("話者が設定されていない会話データです:", line);
+          return;
+        }
+
+        const row = document.createElement("div");
+        row.className = `chat-row chat-row--${line.speaker.toLowerCase()}`;
+
+        const avatar = createAvatar(line.speaker);
+
+        const card = document.createElement("article");
+        card.className = "speech";
+
+        const speaker = document.createElement("span");
+        speaker.className = "speaker";
+        speaker.textContent = speakerName(line.speaker);
+
+        const message = document.createElement("span");
+        card.append(speaker, message);
+
+        /* Aは画像を左、Bは画像を右に配置 */
+        if (line.speaker === "A") {
+          row.append(avatar, card);
+        } else {
+          row.append(card, avatar);
+        }
+
+        chat.appendChild(row);
+        displayed.push({ data: line, messageEl: message, speakerEl: speaker, speakerKey: line.speaker });
+        applyText(message, line);
+        requestAnimationFrame(() => row.classList.add("show"));
+        row.scrollIntoView({ behavior: "smooth", block: "end" });
+        return;
+      }
+
+      const keyword = document.createElement("div");
+      keyword.className = "keyword";
+      keyword.setAttribute("aria-label", "4択クイズ。選択肢は4つあります。");
+      chat.appendChild(keyword);
+      displayed.push({ data: quizText, messageEl: keyword });
+      applyText(keyword, quizText);
+      requestAnimationFrame(() => keyword.classList.add("show"));
+      keyword.scrollIntoView({ behavior: "smooth", block: "end" });
+      finished = true;
+    }
+
+    /* 最初の会話を表示。以降は画面タップまたはEnter/Spaceで進行（ボタン操作では進めない） */
+    refreshAll();
+    showNext();
+
+    document.addEventListener("click", (event) => {
+      if (event.target.closest(".controls")) return;
+      showNext();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.target.closest && event.target.closest(".controls")) return;
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        showNext();
+      }
+    });
+  </script>
+</body>
+</html>
