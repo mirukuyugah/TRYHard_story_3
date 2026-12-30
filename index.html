@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#080b13">
   <title>雑貨市｜ストーリー（福祉事業）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700&display=swap" rel="stylesheet">
   <style>
     :root {
       --text: #fff;
@@ -22,7 +25,8 @@
       margin: 0;
       color: var(--text);
       background: #080b13;
-      font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      font-family: "Noto Sans JP", "Noto Sans Japanese", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      font-weight: 500; /* Noto Sans Japanese Medium */
       -webkit-font-smoothing: antialiased;
       text-align: center;
       cursor: pointer;
@@ -265,6 +269,31 @@
       transform: translateY(0);
     }
 
+    /* クイズの答えを表示する前のバー */
+    .answer-bar {
+      width: min(100%, 740px);
+      margin: 14px auto 0;
+      padding: 14px 20px;
+      color: #1a1405;
+      text-align: center;
+      line-height: 1.6;
+      font-size: clamp(.95rem, 2.4vw, 1.05rem);
+      font-weight: 700;
+      letter-spacing: .08em;
+      border: 1px solid rgba(244, 213, 138, .9);
+      border-radius: 999px;
+      background: rgba(244, 213, 138, .92);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, .22);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity .48s ease, transform .48s ease;
+    }
+
+    .answer-bar.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
     @keyframes guidePulse {
       0%, 100% { opacity: .76; }
       50% { opacity: 1; }
@@ -451,12 +480,26 @@ The handmade cookies at that booth over there look delicious, too!"` },
 4. The fee paid to the organizers in order to have a booth at the market.`
     };
 
+    const answerBarText = {
+      ja: "タップで答えを見る",
+      ruby: "タップで<ruby>答<rt>こた</rt></ruby>えを<ruby>見<rt>み</rt></ruby>る",
+      en: "Tap to see the answer"
+    };
+
+    const answerText = {
+      ja: "答えは②です。「工賃」は、福祉事業所などで支援を受けながら作業をした人が受け取るお金です。商品を買うことは、作り手の仕事や暮らしを応援することにもつながります。",
+      ruby: "<ruby>答<rt>こた</rt></ruby>えは②です。「<ruby>工賃<rt>こうちん</rt></ruby>」は、<ruby>福祉事業所<rt>ふくしじぎょうしょ</rt></ruby>などで<ruby>支援<rt>しえん</rt></ruby>を<ruby>受<rt>う</rt></ruby>けながら<ruby>作業<rt>さぎょう</rt></ruby>をした<ruby>人<rt>ひと</rt></ruby>が<ruby>受<rt>う</rt></ruby>け<ruby>取<rt>と</rt></ruby>るお<ruby>金<rt>かね</rt></ruby>です。<ruby>商品<rt>しょうひん</rt></ruby>を<ruby>買<rt>か</rt></ruby>うことは、<ruby>作<rt>つく</rt></ruby>り<ruby>手<rt>て</rt></ruby>の<ruby>仕事<rt>しごと</rt></ruby>や<ruby>暮<rt>く</rt></ruby>らしを<ruby>応援<rt>おうえん</rt></ruby>することにもつながります。",
+      en: "The answer is 2. \"Kochin\" (wages) is the money received by people who do work while receiving support at places such as welfare service offices. Buying their products also helps support the makers' work and daily lives."
+    };
+
     const chat = document.getElementById("chat");
     const tapGuide = document.getElementById("tapGuide");
     const langBtn = document.getElementById("langBtn");
     const furiganaBtn = document.getElementById("furiganaBtn");
     let index = 0;
     let finished = false;
+    let quizShown = false;
+    let answerBarShown = false;
 
     /* 表示済みの要素を覚えておき、切り替え時に描き直す */
     const displayed = []; /* { data, messageEl, speakerEl, speakerKey } */
@@ -591,14 +634,49 @@ The handmade cookies at that booth over there look delicious, too!"` },
         return;
       }
 
-      const keyword = document.createElement("div");
-      keyword.className = "keyword";
-      keyword.setAttribute("aria-label", "4択クイズ。選択肢は4つあります。");
-      chat.appendChild(keyword);
-      displayed.push({ data: quizText, messageEl: keyword });
-      applyText(keyword, quizText);
-      requestAnimationFrame(() => keyword.classList.add("show"));
-      keyword.scrollIntoView({ behavior: "smooth", block: "end" });
+      if (!quizShown) {
+        const keyword = document.createElement("div");
+        keyword.className = "keyword";
+        keyword.setAttribute("aria-label", "4択クイズ。選択肢は4つあります。");
+        chat.appendChild(keyword);
+        displayed.push({ data: quizText, messageEl: keyword });
+        applyText(keyword, quizText);
+        requestAnimationFrame(() => keyword.classList.add("show"));
+        keyword.scrollIntoView({ behavior: "smooth", block: "end" });
+        quizShown = true;
+        return;
+      }
+
+      if (!answerBarShown) {
+        const answerBar = document.createElement("div");
+        answerBar.className = "answer-bar";
+        chat.appendChild(answerBar);
+        displayed.push({ data: answerBarText, messageEl: answerBar });
+        applyText(answerBar, answerBarText);
+        requestAnimationFrame(() => answerBar.classList.add("show"));
+        answerBar.scrollIntoView({ behavior: "smooth", block: "end" });
+        answerBarShown = true;
+        return;
+      }
+
+      const row = document.createElement("div");
+      row.className = "narration-row";
+
+      const card = document.createElement("article");
+      card.className = "narration";
+
+      const label = document.createElement("span");
+      label.className = "narration-label";
+      label.textContent = "";
+
+      const message = document.createElement("span");
+      card.append(label, message);
+      row.appendChild(card);
+      chat.appendChild(row);
+      displayed.push({ data: answerText, messageEl: message });
+      applyText(message, answerText);
+      requestAnimationFrame(() => row.classList.add("show"));
+      row.scrollIntoView({ behavior: "smooth", block: "end" });
       finished = true;
     }
 
